@@ -2,6 +2,8 @@ name: Gerar APK do Carrin
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -20,6 +22,7 @@ jobs:
         run: |
           npm install
           cp node_modules/@zxing/library/umd/index.min.js www/zxing.js
+          sed -i "s#const BUILD=0,REPO=''#const BUILD=${{ github.run_number }},REPO='${{ github.repository }}'#" www/index.html
       - name: Criar projeto Android
         run: |
           npx cap add android
@@ -40,3 +43,9 @@ jobs:
         with:
           name: carrin-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar a versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd www && zip -qr ../web.zip .)
+          gh release create v${{ github.run_number }} web.zip android/app/build/outputs/apk/debug/app-debug.apk --title "Carrin versão ${{ github.run_number }}" --notes "Atualização do Carrin"
